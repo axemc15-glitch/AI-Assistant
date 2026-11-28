@@ -1,152 +1,133 @@
 (function () {
-  const D = document;
-  const ID = 'ai-float-box';
+  var D = document, ID = 'ai-b';
   if (D.getElementById(ID)) return;
 
-  const BASE_URL = atob('aHR0cHM6Ly9hcGkuZ3JvcS5jb20vb3BlbmFpL3Yx');
-  let API_KEY = localStorage.getItem('groq_ai_key') || '';
-  let MODEL = '';
-  let IS_ON = true;
+  var K = '', M = '', ON = 1;
+  var B = atob('aHR0cHM6Ly9hcGkuZ3JvcS5jb20vb3BlbmFpL3Yx');
 
-  function mk(tag, css, text, parent) {
-    const el = D.createElement(tag);
-    if (css) el.style.cssText = css;
-    if (text) el.innerText = text;
-    if (parent) parent.appendChild(el);
-    return el;
+  function mk(t, c, x, p) {
+    var e = D.createElement(t);
+    e.style.cssText = c;
+    if (x) e.innerText = x;
+    if (p) p.appendChild(e);
+    return e;
   }
 
-  const box = mk(
+  var bx = mk(
     'div',
-    `position:fixed;top:20px;left:${window.innerWidth - 64}px;z-index:999999;font-family:sans-serif;`,
+    'position:fixed;top:20px;left:' + (window.innerWidth - 64) + 'px;z-index:999999;font-family:sans-serif',
     '',
     D.body
   );
-  box.id = ID;
+  bx.id = ID;
 
-  const icon = mk(
+  var ic = mk(
     'div',
-    'width:44px;height:44px;border-radius:50px;background:#1e88e5;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;opacity:.7;user-select:none;touch-action:none;cursor:move;box-shadow:0 2px 8px rgba(0,0,0,.3);',
+    'width:44px;height:44px;border-radius:50px;background:#1e88e5;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;opacity:.7;user-select:none;touch-action:none',
     'AI',
-    box
+    bx
   );
 
-  const menu = mk(
+  var mn = mk(
     'div',
-    'display:none;width:235px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.2);border-radius:10px;padding:10px;margin-top:8px;color:#000;font-size:12px;box-shadow:0 4px 15px rgba(0,0,0,.25);',
+    'display:none;width:220px;background:rgba(255,255,255,.7);border:1px solid #999;border-radius:10px;padding:9px;margin-top:8px;color:#000;font-size:12px',
     '',
-    box
+    bx
   );
 
-  let isClick = true, startX = 0, startY = 0, origX = 0, origY = 0, dragging = false;
-  const evName = (t) => (window.PointerEvent ? 'pointer' + t : 'touch' + (t === 'down' ? 'start' : t === 'move' ? 'move' : 'end'));
-  const getXY = (e, k) => (e[k] !== undefined ? e[k] : e.touches && e.touches.item(0) ? e.touches.item(0)[k] : 0);
-
-  function onMove(e) {
-    if (!dragging) return;
+  var ck = 1, sx = 0, sy = 0, ox = 0, oy = 0, dg = 0;
+  function ev(t) {
+    return window.PointerEvent ? 'pointer' + t : 'touch' + (t == 'down' ? 'start' : t == 'move' ? 'move' : 'end');
+  }
+  function mv(e) {
+    if (!dg) return;
     e.preventDefault();
-    const dx = getXY(e, 'clientX') - startX;
-    const dy = getXY(e, 'clientY') - startY;
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) isClick = false;
-    const nx = Math.max(0, Math.min(window.innerWidth - 44, origX + dx));
-    const ny = Math.max(0, Math.min(window.innerHeight - 44, origY + dy));
-    box.style.left = nx + 'px';
-    box.style.top = ny + 'px';
+    var t = e.touches ? e.touches.at(0) : e;
+    var dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) ck = 0;
+    bx.style.left = Math.max(0, Math.min(window.innerWidth - 44, ox + dx)) + 'px';
+    bx.style.top = Math.max(0, Math.min(window.innerHeight - 44, oy + dy)) + 'px';
   }
-
-  function onUp() {
-    if (!dragging) return;
-    dragging = false;
-    D.removeEventListener(evName('move'), onMove);
-    D.removeEventListener(evName('up'), onUp);
-    if (isClick) {
-      menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
-    }
+  function up() {
+    if (!dg) return;
+    dg = 0;
+    D.removeEventListener(ev('move'), mv);
+    D.removeEventListener(ev('up'), up);
+    if (ck) mn.style.display = mn.style.display == 'none' ? 'block' : 'none';
   }
-
-  icon.addEventListener(evName('down'), function (e) {
-    dragging = true;
-    isClick = true;
-    startX = getXY(e, 'clientX');
-    startY = getXY(e, 'clientY');
-    origX = parseFloat(box.style.left) || 0;
-    origY = parseFloat(box.style.top) || 0;
-    D.addEventListener(evName('move'), onMove, { passive: false });
-    D.addEventListener(evName('up'), onUp);
+  ic.addEventListener(ev('down'), function (e) {
+    dg = 1; ck = 1;
+    var t = e.touches ? e.touches.at(0) : e;
+    sx = t.clientX; sy = t.clientY;
+    ox = parseFloat(bx.style.left) || 0;
+    oy = parseFloat(bx.style.top) || 0;
+    D.addEventListener(ev('move'), mv, { passive: false });
+    D.addEventListener(ev('up'), up);
   });
 
-  const buttons = new Array();
-  const slider = mk('input', 'display:block;width:215px;margin:0 0 8px;opacity:.7;', '', menu);
-  slider.type = 'range';
-  slider.min = 1;
-  slider.max = 100;
-  slider.value = 70;
-
-  slider.oninput = function () {
-    const v = slider.value / 100;
-    icon.style.opacity = v;
-    slider.style.opacity = v;
-    menu.style.background = `rgba(255,255,255,${v})`;
-    menu.style.borderColor = `rgba(0,0,0,${v * 0.25})`;
-    buttons.forEach((b) => (b.style.opacity = v));
-    resBox.style.opacity = 0.33 + v * 0.67;
+  var bts = new Array();
+  var al = mk('input', 'display:block;width:200px;margin:0 0 6px;opacity:.7', '', mn);
+  al.type = 'range'; al.min = 1; al.max = 100; al.value = 70;
+  al.oninput = function () {
+    var v = al.value / 100;
+    ic.style.opacity = al.style.opacity = v;
+    mn.style.background = 'rgba(255,255,255,' + v + ')';
+    for (var i = 0; i < bts.length; i++) bts.at(i).style.opacity = v;
+    rs.style.opacity = .33 + (v * .67);
   };
 
-  function addBtn(label, bg, fn) {
-    const b = mk(
+  function bt(x, bg, fn) {
+    var b = mk(
       'button',
-      `display:block;width:215px;padding:7px;margin-bottom:5px;border:0;border-radius:5px;color:#fff;opacity:.7;cursor:pointer;font-weight:bold;background:${bg};`,
-      label,
-      menu
+      'display:block;width:200px;padding:7px;margin-bottom:5px;border:0;border-radius:5px;color:#fff;opacity:.7;background:' + bg,
+      x,
+      mn
     );
     b.onclick = fn;
-    buttons.push(b);
+    bts.push(b);
     return b;
   }
 
-  let resBox;
-
-  addBtn('AI: ON', 'green', function () {
-    IS_ON = !IS_ON;
-    this.innerText = IS_ON ? 'AI: ON' : 'AI: OFF';
-    this.style.background = IS_ON ? 'green' : 'red';
+  var rs;
+  bt('AI: ON', 'green', function () {
+    ON = !ON;
+    this.innerText = ON ? 'AI: ON' : 'AI: OFF';
+    this.style.background = ON ? 'green' : 'red';
   });
+  bt('Jawab 1 Soal', 'royalblue', function () { ask(1); });
+  bt('Jawab Semua', 'darkorange', function () { ask(0); });
+  bt('Tes Koneksi', 'gray', function () { go('Balas: OK'); });
+  bt('Ganti Key', '#555', function () { K = M = ''; rs.innerText = 'Reset.'; });
 
-  addBtn('Jawab 1 Soal', 'royalblue', () => ask(true));
-  addBtn('Jawab Semua Soal', 'darkorange', () => ask(false));
-  addBtn('Tes Koneksi', 'gray', () => runAI('Balas satu kata saja: OK'));
-  addBtn('Ganti API Key', '#555', () => {
-    API_KEY = '';
-    MODEL = '';
-    localStorage.removeItem('groq_ai_key');
-    resBox.innerText = 'API Key dihapus. Klik tombol aksi untuk isi key baru.';
-  });
-
-  resBox = mk(
+  rs = mk(
     'div',
-    'max-height:185px;overflow:auto;background:#f1f3f4;padding:8px;border-radius:6px;white-space:pre-wrap;font-size:12px;opacity:.8;color:#111;',
-    API_KEY ? 'Siap (API Key tersimpan).' : 'Siap. Masukkan API Key Groq.',
-    menu
+    'max-height:170px;overflow:auto;background:#f1f3f4;padding:7px;border-radius:5px;white-space:pre-wrap;font-size:12px;opacity:.8;color:#111',
+    'Siap.',
+    mn
   );
 
-  async function req(path, opts) {
-    const r = await fetch(BASE_URL + path, opts);
-    const d = await r.json();
+  async function rq(p, o) {
+    var r = await fetch(B + p, o);
+    var d = await r.json();
     if (!r.ok || d.error) throw new Error((d.error && d.error.message) || 'HTTP ' + r.status);
     return d;
   }
 
-  async function pickModel() {
-    const d = await req('/models', { headers: { Authorization: 'Bearer ' + API_KEY } });
-    const ids = (d.data || new Array()).map((m) => m.id);
-    const pref = new Array('llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'qwen/qwen3-32b');
-    for (let i = 0; i < pref.length; i++) {
-      if (ids.includes(pref.at(i))) return pref.at(i);
+  async function pk() {
+    var d = await reqModels();
+    var ids = (d.data || new Array()).map(function (m) { return m.id; });
+    var pr = new Array('llama-3.3-70b-versatile', 'openai/gpt-oss-120b');
+    for (var i = 0; i < pr.length; i++) {
+      if (ids.indexOf(pr.at(i)) != -1) return pr.at(i);
     }
-    return ids.filter((n) => !/whisper|tts|guard|embed|8b/i.test(n)).at(0);
+    return ids.filter(function (n) { return !/whisper|tts|guard|embed|8b/i.test(n); }).at(0);
   }
 
-  function cleanText(s) {
+  function reqModels() {
+    return rq('/models', { headers: { Authorization: 'Bearer ' + K } });
+  }
+
+  function cln(s) {
     return (s || '')
       .replace(/<think>[\s\S]*?<\/think>/g, '')
       .replace(/[*#_`~]/g, '')
@@ -154,98 +135,78 @@
       .trim();
   }
 
-  function renderResult(ans, detail) {
-    resBox.innerHTML = '';
-    mk('div', 'font-weight:bold;font-size:14px;line-height:1.4;color:#000;', ans, resBox);
-    if (detail) {
-      const btnDetail = mk(
+  function shw(a, dt) {
+    rs.innerHTML = '';
+    mk('div', 'font-weight:bold;font-size:13px', a, rs);
+    if (dt) {
+      var b = mk(
         'button',
-        'margin-top:6px;padding:4px 8px;border:1px solid #999;border-radius:4px;background:#fff;color:#222;font-size:11px;cursor:pointer;',
+        'margin-top:5px;padding:3px 7px;border:1px solid #999;border-radius:4px;background:#fff;color:#222;font-size:11px',
         'Lihat Detail',
-        resBox
+        rs
       );
-      const detDiv = mk(
+      var d = mk(
         'div',
-        'display:none;margin-top:6px;padding-top:6px;border-top:1px dashed #bbb;font-size:11px;color:#333;line-height:1.4;',
-        detail,
-        resBox
+        'display:none;margin-top:5px;padding-top:5px;border-top:1px dashed #bbb;font-size:11px;color:#333',
+        dt,
+        rs
       );
-      btnDetail.onclick = function () {
-        const isHidden = detDiv.style.display === 'none';
-        detDiv.style.display = isHidden ? 'block' : 'none';
-        btnDetail.innerText = isHidden ? 'Tutup Detail' : 'Lihat Detail';
+      b.onclick = function () {
+        var o = d.style.display == 'none';
+        d.style.display = o ? 'block' : 'none';
+        b.innerText = o ? 'Tutup Detail' : 'Lihat Detail';
       };
     }
   }
 
-  async function runAI(promptText) {
-    if (!API_KEY) {
-      API_KEY = (prompt('Masukkan API Key Groq (gsk_...):', '') || '').trim();
-      if (!API_KEY) return;
-      localStorage.setItem('groq_ai_key', API_KEY);
+  async function go(q) {
+    if (!K) {
+      K = (prompt('API Key Groq:', '') || '').trim();
+      if (!K) return;
     }
-
-    resBox.innerText = 'Menganalisis soal...';
+    rs.innerText = 'Menganalisis...';
     try {
-      if (!MODEL) MODEL = await pickModel();
+      if (!M) M = await pk();
+      var sys =
+        'Pakar 15 mapel (MTK, IPA, IPS, PKN, Informatika, B.Indo, B.Sunda, B.Inggris, B.Arab, Quran Hadis, Fiqih, SKI, Akidah Akhlak, PJOK, Seni Budaya). ' +
+        'WAJIB reasoning teliti: artikan dulu kata kunci & konteks (terutama B.Sunda seperti aheng = aneh/ganjil, B.Arab, B.Inggris), cek soal minta sinonim atau antonim, hitung rumus bertahap. ' +
+        'DILARANG pakai *, #, `. Pisahkan jawaban akhir dan penjelasan dengan tanda |||. ' +
+        'Format wajib: HANYA huruf/teks jawaban akhir tanpa kata pengantar ||| Penjelasan/cara hitung.';
 
-      const sysPrompt =
-        'Kamu adalah guru besar jenius untuk 15 mata pelajaran sekolah: Matematika, IPA, IPS, PKN, Informatika, Bahasa Indonesia, Bahasa Sunda, Bahasa Inggris, Bahasa Arab, Al-Quran Hadis, Fiqih, SKI, Akidah Akhlak, PJOK, dan Seni Budaya. ' +
-        'ATURAN WAJIB: ' +
-        '1. Lakukan penalaran mendalam: terjemahkan dulu arti kata kunci dan konteks kalimat (terutama Bahasa Sunda seperti kata "aheng" = aneh/ganjil/unik, Bahasa Arab, dan Bahasa Inggris), cek apakah soal menanyakan persamaan kata (sinonim/hartina) atau lawan kata (antonim/sabalikna), serta hitung rumus eksak langkah demi langkah. ' +
-        '2. DILARANG menggunakan simbol markdown seperti *, #, atau `. ' +
-        '3. Format output wajib dipisahkan oleh tanda ||| (tiga garis tegak): Tulis HANYA huruf/teks jawaban akhirnya di bagian pertama (tanpa kata pengantar seperti "Jawabannya adalah"), lalu tulis |||, lalu tulis penjelasan/cara hitungnya di bagian kedua.';
-
-      const d = await req('/chat/completions', {
+      var d = await rq('/chat/completions', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer ' + API_KEY,
-        },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + K },
         body: JSON.stringify({
-          model: MODEL,
+          model: M,
           temperature: 0.1,
           messages: new Array(
-            { role: 'system', content: sysPrompt },
-            { role: 'user', content: promptText }
-          ),
-        }),
+            { role: 'system', content: sys },
+            { role: 'user', content: q }
+          )
+        })
       });
 
-      const raw = d.choices.at(0).message.content;
-      const parts = raw.split('|||');
-      if (parts.length > 1) {
-        renderResult(cleanText(parts.at(0)), cleanText(parts.at(1)));
+      var raw = d.choices.at(0).message.content;
+      var pt = raw.split('|||');
+      if (pt.length > 1) {
+        shw(cln(pt.at(0)), cln(pt.at(1)));
       } else {
-        renderResult(cleanText(raw), '');
+        shw(cln(raw), '');
       }
     } catch (e) {
-      if (/401|invalid/i.test(e.message)) {
-        API_KEY = '';
-        localStorage.removeItem('groq_ai_key');
-      }
-      MODEL = '';
-      resBox.innerText = 'ERR: ' + e.message;
+      M = '';
+      rs.innerText = 'ERR: ' + e.message;
     }
   }
 
-  function ask(isSingle) {
-    if (!IS_ON) {
-      resBox.innerText = 'Nyalakan AI terlebih dahulu!';
-      return;
-    }
-    const pageText = D.body.innerText.slice(0, 15000);
-    if (isSingle) {
-      runAI(
-        'Analisis 1 soal utama yang paling terlihat dari teks web berikut (PG 1 jawaban atau PG Kompleks). Ingat format wajib: HANYA jawaban akhir (contoh: A atau B, D) ||| Penjelasan arti kata/rumus/alasan lengkap:\n\n' +
-          pageText
-      );
-    } else {
-      runAI(
-        'Analisis SEMUA nomor soal dari teks web berikut (PG maupun PG Kompleks). Ingat format wajib: Daftar jawaban singkat berurutan (contoh: 1. A | 2. B, D) ||| Penjelasan/cara hitung singkat tiap nomor:\n\n' +
-          pageText
-      );
-    }
+  function ask(o) {
+    if (!ON) return;
+    var t = D.body.innerText.slice(0, 14000);
+    go(
+      o
+        ? 'Reasoning 1 soal utama (PG/Kompleks). Format wajib: HANYA jawaban benar (contoh: A atau B, D) ||| Penjelasan arti kata/rumus:\n\n' + t
+        : 'Reasoning SEMUA soal (PG/Kompleks). Format wajib: Daftar jawaban (1. A | 2. B, D) ||| Penjelasan singkat tiap nomor:\n\n' + t
+    );
   }
 })();
-                        
+                    
